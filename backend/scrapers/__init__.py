@@ -13,7 +13,6 @@ from scrapers.queem import QueemScraper
 from scrapers.stahlberg import StahlbergScraper
 from scrapers.tampella import TampellaScraper
 from scrapers.valssi import ValssiScraper
-from scrapers.da_spizzico import DaSpizzicoScraper
 from scrapers.via_tribunali import ViatribunaliScraper
 
 
@@ -34,6 +33,5 @@ def get_all_scrapers():
         "stahlberg": StahlbergScraper(),
         "tampella": TampellaScraper(),
         "valssi": ValssiScraper(),
-        "da_spizzico": DaSpizzicoScraper(),
         "via_tribunali": ViatribunaliScraper(),
     }
