@@ -1,6 +1,10 @@
+import re
 from datetime import datetime
 
 from scrapers.base import RestaurantScraper
+
+HEADING_RE = re.compile(r"^h[1-6]$")
+DATE_RE = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.")
 
 
 class BierhausScraper(RestaurantScraper):
@@ -18,22 +22,26 @@ class BierhausScraper(RestaurantScraper):
         }
 
     def parse_menu(self, soup, lang):
+        # Avoid class names: find the heading carrying today's date ("Ke 2.12." /
+        # "Wed 2.12."), then take the list items that follow it until the next heading.
+        now = datetime.now()
+        for heading in soup.find_all(HEADING_RE):
+            match = DATE_RE.search(heading.get_text(" ", strip=True))
+            if match and (int(match[1]), int(match[2])) == (now.day, now.month):
+                break
+        else:
+            return self.menu_fallback[lang]
+
         menu_items = []
-        today = datetime.now().strftime("%-d.%-m.%Y")
-        for day in soup.select("article.menu-day"):
-            date = day.select_one(".menu-day-date")
-            if not date or date.get_text(strip=True) != today:
+        for el in heading.find_all_next(True):
+            if HEADING_RE.match(el.name):
+                break
+            if el.name != "li":
                 continue
-            for row in day.select("li.menu-row"):
-                name = row.select_one(".menu-name").get_text(strip=True)
-                marks = row.select_one(".menu-marks")
-                raw_marks = row.select_one(".menu-marks-raw")
-                if marks:
-                    name += " " + ", ".join(
-                        abbr.get_text(strip=True) for abbr in marks.find_all("abbr")
-                    )
-                elif raw_marks:
-                    name += " " + raw_marks.get_text(strip=True)
-                menu_items.append(name)
-            break
+            # First text chunk is the dish, the rest are diet marks ("L", "G" or "(V, G)")
+            parts = [s.strip() for s in el.find_all(string=True) if s.strip()]
+            if not parts:
+                continue
+            name, marks = parts[0], parts[1:]
+            menu_items.append(f"{name} {', '.join(marks)}" if marks else name)
         return menu_items if menu_items else self.menu_fallback[lang]
