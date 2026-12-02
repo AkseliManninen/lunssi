@@ -41,4 +41,7 @@ class BruuveriScraper(RestaurantScraper):
                 menu_items = element.get_text("\n", strip=True).split("\n")
                 break
 
+        # Items are written with a leading bullet ("• Ragupasta ...")
+        menu_items = [item.lstrip("•·-–*  ") for item in menu_items]
+        menu_items = [item for item in menu_items if item]
         return menu_items if menu_items else self.menu_fallback[lang]
